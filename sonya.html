@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Math Wrapped 2026 — Соня</title>
+<style>
+  :root {
+    --gold: #fde047;
+    --gold-soft: #fef08a;
+    --mint: #6ee7b7;
+    --glass: rgba(255, 255, 255, 0.1);
+    --glass-border: rgba(255, 255, 255, 0.28);
+    --text: #f8fafc;
+    --muted: rgba(248, 250, 252, 0.9);
+  }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: radial-gradient(circle at top, #1e1b2e 0%, #07070c 100%);
+    color: var(--text);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100dvh;
+    overflow: hidden;
+  }
+  .story-frame {
+    position: relative;
+    width: 100%;
+    max-width: 420px;
+    height: 100dvh;
+    max-height: 860px;
+    overflow: hidden;
+    background: #0b241f;
+    box-shadow: 0 28px 80px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(253, 224, 71, 0.2);
+  }
+  @media (min-width: 480px) {
+    .story-frame {
+      height: 92dvh;
+      border-radius: 30px;
+    }
+  }
+  .grid-bg {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(to right, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+    background-size: 32px 32px;
+    pointer-events: none;
+    z-index: 1;
+  }
+  canvas#snow {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 25;
+  }
+  .progress-row {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    right: 14px;
+    display: flex;
+    gap: 5px;
+    z-index: 35;
+  }
+  .seg {
+    flex: 1;
+    height: 3.5px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.22);
+    overflow: hidden;
+  }
+  .seg-fill {
+    width: 0%;
+    height: 100%;
+    background: linear-gradient(90deg, #ffffff, #fde047);
+    border-radius: 99px;
+    transition: width 0.28s ease;
+  }
+  .seg.done .seg-fill,
+  .seg.active .seg-fill {
+    width: 100%;
+  }
+  .hud {
+    position: absolute;
+    top: 26px;
+    left: 18px;
+    right: 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(254, 240, 138, 0.9);
+    z-index: 35;
+    pointer-events: none;
+  }
+  .slide {
+    position: absolute;
+    inset: 0;
+    padding: 60px 22px 62px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.48s ease;
+    overflow: hidden;
+  }
+  .slide.active {
+    opacity: 1;
+    pointer-events: auto;
+    z-index: 10;
+  }
+  .warm-glow {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(72px);
+    opacity: 0.46;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .blueprint-bg {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 2;
+    overflow: hidden;
+  }
+  @keyframes driftSlow {
+    0% { transform: translateY(0px) rotate(0deg); }
+    100% { transform: translateY(-10px) rotate(2deg); }
+  }
+  .bp-svg {
+    position: absolute;
+    animation: driftSlow 5s ease-in-out infinite alternate;
+  }
+  .draw-line {
+    stroke-dasharray: 420;
+    stroke-dashoffset: 420;
+  }
+  .slide.active .draw-line {
+    animation: strokeDraw 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  @keyframes strokeDraw {
+    to { stroke-dashoffset: 0; }
+  }
+  .inner {
+    position: relative;
+    z-index: 6;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .slide.active .fade-in {
+    animation: smoothRise 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .d1 { animation-delay: 0.06s !important; }
+  .d2 { animation-delay: 0.16s !important; }
+  .d3 { animation-delay: 0.26s !important; }
+  .d4 { animation-delay: 0.36s !important; }
+  @keyframes smoothRise {
+    from { opacity: 0; transform: translateY(18px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .pill {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(253, 224, 71, 0.42);
+    color: var(--gold-soft);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+  }
+  h1 {
+    font-size: 31px;
+    line-height: 1.16;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #ffffff;
+  }
+  h2 {
+    font-size: 24px;
+    line-height: 1.22;
+    font-weight: 800;
+    color: #ffffff;
+  }
+  .glass-box {
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-radius: 22px;
+    padding: 17px 19px;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.28);
+  }
+  .glass-box p {
+    font-size: 15px;
+    line-height: 1.54;
+    color: var(--muted);
+  }
+  .num-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .num-card {
+    background: rgba(255, 255, 255, 0.11);
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    border-radius: 20px;
+    padding: 16px 12px;
+    text-align: center;
+  }
+  .big-val {
+    font-size: 42px;
+    font-weight: 900;
+    line-height: 1.05;
+    color: var(--gold);
+  }
+  .num-lbl {
+    margin-top: 6px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.9);
+  }
+  .visual-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .sketch-card {
+    background: rgba(15, 23, 42, 0.45);
+    border: 1px solid rgba(253, 224, 71, 0.34);
+    border-radius: 20px;
+    padding: 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .sketch-cap {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--gold-soft);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .sketch-title {
+    font-size: 14.5px;
+    font-weight: 800;
+    color: #fff;
+  }
+  .super-card {
+    background: linear-gradient(155deg, rgba(253, 224, 71, 0.18), rgba(255, 255, 255, 0.08));
+    border: 1px solid rgba(253, 224, 71, 0.52);
+    border-radius: 22px;
+    padding: 19px;
+  }
+  .super-kicker {
+    font-size: 11.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--gold);
+    margin-bottom: 6px;
+  }
+  .lvl-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .lvl-box {
+    flex: 1;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 18px;
+    padding: 14px 10px;
+    text-align: center;
+  }
+  .lvl-box.gold {
+    background: rgba(253, 224, 71, 0.2);
+    border-color: rgba(253, 224, 71, 0.6);
+  }
+  .lvl-tag {
+    font-size: 11px;
+    font-weight: 700;
+    opacity: 0.8;
+    margin-bottom: 4px;
+  }
+  .lvl-txt {
+    font-size: 16px;
+    font-weight: 800;
+  }
+  .arrow-gold {
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--gold);
+  }
+  .sub-kicker {
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+  }
+  .road {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .road-step {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 14.5px;
+    line-height: 1.44;
+    color: var(--muted);
+  }
+  .star-pin {
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: rgba(253, 224, 71, 0.22);
+    border: 1px solid rgba(253, 224, 71, 0.55);
+    color: var(--gold);
+    font-size: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 1px;
+  }
+  .letter-box {
+    background: linear-gradient(160deg, rgba(255, 255, 255, 0.14), rgba(253, 224, 71, 0.1));
+    border: 1px solid rgba(253, 224, 71, 0.45);
+    border-radius: 22px;
+    padding: 19px;
+    font-size: 14.8px;
+    line-height: 1.56;
+    color: #f8fafc;
+  }
+  .letter-from {
+    margin-top: 12px;
+    font-weight: 800;
+    font-size: 13.5px;
+    color: var(--gold);
+  }
+  .tree-center {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 2px;
+  }
+  @keyframes candleGlow {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.35; }
+  }
+  .twinkle { animation: candleGlow 2s infinite ease-in-out; }
+  .twinkle:nth-child(2n) { animation-delay: 0.6s; }
+  .twinkle:nth-child(3n) { animation-delay: 1.2s; }
+  .btn-again {
+    margin-top: 4px;
+    align-self: center;
+    padding: 11px 24px;
+    border-radius: 999px;
+    border: 1px solid rgba(253, 224, 71, 0.55);
+    background: rgba(253, 224, 71, 0.18);
+    color: var(--gold-soft);
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    position: relative;
+    z-index: 40;
+  }
+  .tap-prev, .tap-next {
+    position: absolute;
+    top: 50px;
+    bottom: 50px;
+    z-index: 30;
+  }
+  .tap-prev { left: 0; width: 32%; }
+  .tap-next { right: 0; width: 68%; }
+  .nav-bar {
+    position: absolute;
+    bottom: 16px;
+    left: 20px;
+    right: 20px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 600;
+    color: rgba(248, 250, 252, 0.72);
+    z-index: 35;
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+<div class="story-frame" id="frame">
+  <div class="grid-bg"></div>
+  <canvas id="snow"></canvas>
+
+  <div class="progress-row" id="progressRow"></div>
+  <div class="hud">
+    <span>✦ MATH WRAPPED 2026</span>
+    <span id="slideCounter">01 / 10</span>
+  </div>
+
+  <div class="tap-prev" id="tapPrev"></div>
+  <div class="tap-next" id="tapNext"></div>
+
+  <!-- 1. Приветствие (Хвойный изумруд + золото) -->
+  <section class="slide active" style="background: linear-gradient(160deg, #09201b 0%, #123c33 55%, #0a1d19 100%);">
+    <div class="warm-glow" style="width:240px;height:240px;background:#fde047;top:-50px;right:-40px;"></div>
+    <div class="warm-glow" style="width:220px;height:220px;background:#34d399;bottom:30px;left:-50px;"></div>
+    <div class="blueprint-bg">
+      <svg class="bp-svg" style="top:13%;right:8%;opacity:0.3;" width="130" height="100" viewBox="0 0 130 100" fill="none">
+        <polygon class="draw-line" points="15,82 112,82 46,18" stroke="#fde047" stroke-width="1.8"/>
+        <path d="M 30,82 A 16,16 0 0 0 25,70" stroke="#6ee7b7" stroke-width="1.5"/>
+        <text x="58" y="95" fill="#fde047" font-size="11" font-family="sans-serif">c² = a² + b² − 2ab·cosγ</text>
+      </svg>
+      <svg class="bp-svg" style="bottom:14%;left:7%;opacity:0.24;" width="110" height="110" viewBox="0 0 110 110" fill="none">
+        <circle class="draw-line" cx="55" cy="55" r="40" stroke="#6ee7b7" stroke-width="1.6" stroke-dasharray="5 5"/>
+        <line x1="55" y1="55" x2="88" y2="33" stroke="#fde047" stroke-width="1.6"/>
+        <circle cx="55" cy="55" r="2.5" fill="#fde047"/>
+      </svg>
+    </div>
+    <div class="inner">
+      <div class="pill fade-in d1">🎄 Новогодние итоги • Математика</div>
+      <h1 class="fade-in d2">Привет, Соня! Вспоминаем наш 2026 год</h1>
+      <div class="glass-box fade-in d3">
+        <p>Мы познакомились 23 июня и сразу включились в летнюю подготовку к 9 классу. За эти полгода ты проделала огромный путь — давай вспомним, каким тёплым и продуктивным получился этот год!</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Уроки и часы (Глубокий морозный сапфир + индиго) -->
+  <section class="slide" style="background: linear-gradient(160deg, #0d1b3e 0%, #1b3668 52%, #111c3a 100%);">
+    <div class="warm-glow" style="width:240px;height:240px;background:#38bdf8;top:10%;left:-50px;"></div>
+    <div class="warm-glow" style="width:210px;height:210px;background:#fde047;bottom:14%;right:-40px;"></div>
+    <div class="blueprint-bg">
+      <svg class="bp-svg" style="top:15%;right:10%;opacity:0.26;" width="120" height="120" viewBox="0 0 120 120" fill="none">
+        <circle class="draw-line" cx="60" cy="60" r="46" stroke="#fde047" stroke-width="1.5" stroke-dasharray="4 4"/>
+        <polygon points="22,85 60,22 98,85" stroke="#7dd3fc" stroke-width="1.5"/>
+      </svg>
+    </div>
+    <div class="inner">
+      <div class="pill fade-in d1">⏳ Ритм 2026 года</div>
+      <h2 class="fade-in d2">Сколько математики мы прожили вместе</h2>
+      <div class="num-grid fade-in d3">
+        <div class="num-card">
+          <div class="big-val" data-target="90" data-prefix="≈ ">0</div>
+          <div class="num-lbl">занятий вместе</div>
+        </div>
+        <div class="num-card">
+          <div class="big-val" data-target="129" data-prefix="≈ ">0</div>
+          <div class="num-lbl">часов практики</div>
+        </div>
+      </div>
+      <div class="glass-box fade-in d4">
+        <p>Целых 129 часов алгебры, геометрии и разборов задач! Это больше пяти суток непрерывной математики, которые превратились в твою уверенность на уроках.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Домашки (Тёплый ягодно-вишнёвый и рубиновый) -->
+  <section class="slide" style="background: linear-gradient(160deg, #3b0d24 0%, #68173c 52%, #290b1c 100%);">
+    <div class="warm-glow" style="width:240px;height:240px;background:#fb7185;top:12%;right:-40px;"></div>
+    <div class="warm-glow" style="width:220px;height:220px;background:#fde047;bottom:10%;left:-40px;"></div>
+    <div class="blueprint-bg">
+      <svg class="bp-svg" style="top:14%;left:8%;opacity:0.26;" width="120" height="100" viewBox="0 0 120 100" fill="none">
+        <line x1="10" y1="80" x2="110" y2="80" stroke="#fda4af" stroke-width="1.3"/>
+        <line x1="60" y1="10" x2="60" y2="92" stroke="#fda4af" stroke-width="1.3"/>
+        <path class="draw-line" d="M 22,20 Q 60,115 98,20" stroke="#fde047" stroke-width="2"/>
+      </svg>
+    </div>
+    <div class="inner">
+      <div class="pill fade-in d1">📚 Домашняя практика</div>
+      <h2 class="fade-in d2">Домашний марафон и характер</h2>
+      <div class="num-card fade-in d3">
+        <div class="big-val" data-target="60" data-prefix="≈ ">0</div>
+        <div class="num-lbl">выполненных домашек за год</div>
+      </div>
+      <div class="glass-box fade-in d4">
+        <p>Летом мы решали домашку после каждого урока, а с осени перешли на ритм два раза в неделю. И да — та самая одна старая домашка всё ещё скромно ждёт своего часа в новом году!</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Темы года (Благородный сливово-фиолетовый + изумрудный) -->
+  <section class="slide" style="background: linear-gradient(160deg, #241342 0%, #3d206b 52%, #191030 100%);">
+    <div class="warm-glow" style="width:250px;height:250px;background:#c084fc;top:8%;right:-50px;"></div>
+    <div class="warm-glow" style="width:220px;height:220px;background:#34d399;bottom:12%;left:-40px;"></div>
+    <div class="inner">
+      <div class="pill fade-in d1">🧭 Главные темы 2026 года</div>
+      <h2 class="fade-in d2">Векторы и метод интервалов</h2>
+      <div class="visual-grid fade-in d3">
+        
+<div class="sketch-card">
+  <div class="sketch-cap">Геометрия</div>
+  <div class="sketch-title">Векторы</div>
+  <svg width="100%" height="68" viewBox="0 0 140 68" fill="none">
+    <line x1="12" y1="56" x2="128" y2="56" stroke="#cbd5e1" stroke-width="1.2"/>
+    <line x1="22" y1="62" x2="22" y2="8" stroke="#cbd5e1" stroke-width="1.2"/>
+    <line x1="22" y1="20" x2="106" y2="20" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3 3"/>
+    <line x1="106" y1="20" x2="106" y2="56" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3 3"/>
+    <line class="draw-line" x1="22" y1="56" x2="106" y2="20" stroke="#fde047" stroke-width="2.6"/>
+    <polygon points="106,20 96,20 100,28" fill="#fde047"/>
+    <circle cx="22" cy="56" r="3" fill="#ffffff"/>
+  </svg>
+</div>
+
+<div class="sketch-card">
+  <div class="sketch-cap">Алгебра</div>
+  <div class="sketch-title">Метод интервалов</div>
+  <svg width="100%" height="68" viewBox="0 0 140 68" fill="none">
+    <line x1="8" y1="36" x2="132" y2="36" stroke="#cbd5e1" stroke-width="1.3"/>
+    <path class="draw-line" d="M 12,34 Q 30,14 48,36 Q 70,58 92,36 Q 110,14 128,34" stroke="#6ee7b7" stroke-width="2.2" fill="none"/>
+    <circle cx="48" cy="36" r="3.5" fill="#241342" stroke="#6ee7b7" stroke-width="2"/>
+    <circle cx="92" cy="36" r="3.5" fill="#6ee7b7"/>
+    <text x="27" y="21" fill="#fde047" font-size="11" font-weight="bold">+</text>
+    <text x="68" y="54" fill="#fda4af" font-size="12" font-weight="bold">−</text>
+    <text x="107" y="21" fill="#fde047" font-size="11" font-weight="bold">+</text>
+  </svg>
+</div>
+
+      </div>
+      <div class="glass-box fade-in d4">
+        <p>Мы разложили по полочкам неравенства, интервалы и геометрические задачи, чтобы на экзамене никакая формулировка не застала тебя врасплох.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. Суперсила (Тёплый мандариново-янтарный и золотой) -->
+  <section class="slide" style="background: linear-gradient(160deg, #431d0b 0%, #78350f 52%, #2e1508 100%);">
+    <div class="warm-glow" style="width:250px;height:250px;background:#fb923c;top:12%;left:-50px;"></div>
+    <div class="warm-glow" style="width:230px;height:230px;background:#fde047;bottom:14%;right:-40px;"></div>
+    <div class="blueprint-bg">
+      <svg class="bp-svg" style="bottom:14%;right:8%;opacity:0.28;" width="130" height="90" viewBox="0 0 130 90" fill="none">
+        <line x1="15" y1="75" x2="115" y2="75" stroke="#fdba74" stroke-width="1.3"/>
+        <line x1="25" y1="82" x2="25" y2="12" stroke="#fdba74" stroke-width="1.3"/>
+        <line class="draw-line" x1="25" y1="75" x2="98" y2="26" stroke="#fde047" stroke-width="2.5"/>
+        <polygon points="98,26 88,27 93,35" fill="#fde047"/>
+      </svg>
+    </div>
+    <div class="inner">
+      <div class="pill fade-in d1">✨ Твоя суперсила</div>
+      <div class="super-card fade-in d2">
+        <div class="super-kicker">Главный навык 2026</div>
+        <h2 style="margin-bottom:10px;">Покорительница векторов</h2>
+        <p style="font-size:15px;line-height:1.54;color:var(--muted);">Векторы — та тема, где многие теряются, но ты с ней справляешься просто блестяще! Умение видеть направления и координаты стало твоей настоящей суперсилой в 2026 году.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. Уровень: было -> стал (Хвойный изумруд + мятное сияние) -->
+  <section class="slide" style="background: linear-gradient(160deg, #09261e 0%, #134e3e 52%, #0c2b23 100%);">
+    <div class="warm-glow" style="width:240px;height:240px;background:#fde047;bottom:10%;right:-40px;"></div>
+    <div class="warm-glow" style="width:220px;height:220px;background:#34d399;top:12%;left:-40px;"></div>
+    <div class="inner">
+      <div class="pill fade-in d1">📈 Твой рост за год</div>
+      <h2 class="fade-in d2">Точка А → Точка Б</h2>
+      <div class="lvl-row fade-in d3">
+        <div class="lvl-box">
+          <div class="lvl-tag">БЫЛО</div>
+          <div class="lvl-txt">Тройка (3)</div>
+        </div>
+        <div class="arrow-gold">→</div>
+        <div class="lvl-box gold">
+          <div class="lvl-tag" style="color:var(--gold);">СТАЛО</div>
+          <div class="lvl-txt">Твёрдая четвёрка (4)</div>
+        </div>
+      </div>
+      <div class="glass-box fade-in d4">
+        <p>Ты вышла с тройки на уверенную четвёрку сразу по всем математическим предметам. Это честный результат твоего упорства с самого июня — ты огромная умничка!</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. Нелюбимая тема + факт (Тёплый гранатово-розовый + закатный коралл) -->
+  <section class="slide" style="background: linear-gradient(160deg, #451025 0%, #701a3c 52%, #361224 100%);">
+    <div class="warm-glow" style="width:230px;height:230px;background:#f472b6;top:8%;right:-40px;"></div>
+    <div class="warm-glow" style="width:220px;height:220px;background:#fb923c;bottom:10%;left:-40px;"></div>
+    <div class="inner">
+      <div class="pill fade-in d1">🎭 Антирейтинг и факт</div>
+      <h2 class="fade-in d2">То, что точно запомнится</h2>
+      <div class="glass-box fade-in d3">
+        <div class="sub-kicker" style="color:#fda4af;">😤 Сложный босс года</div>
+        <p>Окружности и любые математические диктанты — официальные главные раздражители 2026 года, с которыми всё равно приходилось договариваться.</p>
+      </div>
+      <div class="glass-box fade-in d4">
+        <div class="sub-kicker" style="color:var(--gold);">💡 Интересный факт</div>
+        <p>Наш марафон стартовал 23 июня, когда у всех были летние каникулы — и именно этот ранний запас прочности дал такой мощный рывок в 9 классе.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8. Планы на 2027 (Глубокий бирюзово-океанический и ночной синий) -->
+  <section class="slide" style="background: linear-gradient(160deg, #0b2538 0%, #134663 52%, #0d2233 100%);">
+    <div class="warm-glow" style="width:240px;height:240px;background:#38bdf8;top:10%;left:-50px;"></div>
+    <div class="warm-glow" style="width:220px;height:220px;background:#fde047;bottom:10%;right:-40px;"></div>
+    <div class="blueprint-bg">
+      <svg class="bp-svg" style="bottom:12%;right:6%;opacity:0.26;" width="140" height="95" viewBox="0 0 140 95" fill="none">
+        <polygon class="draw-line" points="14,78 126,78 52,16" stroke="#7dd3fc" stroke-width="1.7"/>
+        <text x="68" y="42" fill="#fde047" font-size="11" font-family="sans-serif">sin α / a = sin β / b</text>
+      </svg>
+    </div>
+    <div class="inner">
+      <div class="pill fade-in d1">🚀 Впереди 2027 год</div>
+      <h2 class="fade-in d2">Что нас ждёт в новом году</h2>
+      <div class="glass-box fade-in d3">
+        <div class="road"><div class="road-step"><div class="star-pin">★</div><div>Сдать ОГЭ по математике на высокий балл</div></div><div class="road-step"><div class="star-pin">★</div><div>Решить минимум 3 задания из второй части на полные 2 балла</div></div><div class="road-step"><div class="star-pin">★</div><div>Покорить теоремы синусов, косинусов и новые разделы учебника</div></div><div class="road-step"><div class="star-pin">★</div><div>Чувствовать себя на экзамене спокойно и уверенно</div></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9. Письмо от учителя (Тёплый медово-коричный и золотисто-янтарный) -->
+  <section class="slide" style="background: linear-gradient(160deg, #3b1c0e 0%, #6b3416 50%, #2d160c 100%);">
+    <div class="warm-glow" style="width:250px;height:250px;background:#fbbf24;top:8%;right:-40px;"></div>
+    <div class="warm-glow" style="width:220px;height:220px;background:#fb7185;bottom:10%;left:-40px;"></div>
+    <div class="inner">
+      <div class="pill fade-in d1">💌 Письмо от учителя</div>
+      <h2 class="fade-in d2">Лично для тебя, Соня</h2>
+      <div class="letter-box fade-in d3">
+        <p>Соня, ты большая умничка и уже доказала, что можешь добиться отличного результата! В 2027 году от всей души желаю тебе успехов во всех начинаниях, стать ещё более организованной и самостоятельной, ну и конечно — вовремя присылать домашки. Я в тебя очень верю!</p>
+        <div class="letter-from">— Твой репетитор по математике ✨</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10. Финал (Праздничный хвойный и тёплое золото гирлянд) -->
+  <section class="slide" style="background: linear-gradient(160deg, #071915 0%, #113830 50%, #33270f 100%);">
+    <div class="warm-glow" style="width:270px;height:270px;background:#fde047;top:16%;left:50%;transform:translateX(-50%);"></div>
+    <div class="inner" style="text-align:center;">
+      <div class="tree-center fade-in d1">
+        <svg width="136" height="162" viewBox="0 0 140 165" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <polygon points="70,6 75,20 90,20 78,29 82,43 70,34 58,43 62,29 50,20 65,20" fill="#FDE047"/>
+          <polygon points="70,32 34,76 106,76" fill="#15803D"/>
+          <polygon points="70,58 24,108 116,108" fill="#166534"/>
+          <polygon points="70,86 14,140 126,140" fill="#14532D"/>
+          <rect x="58" y="140" width="24" height="20" rx="4" fill="#78350F"/>
+          <circle class="twinkle" cx="56" cy="64" r="4.5" fill="#FDE047"/>
+          <circle class="twinkle" cx="84" cy="68" r="4.5" fill="#FEF08A"/>
+          <circle class="twinkle" cx="48" cy="96" r="5" fill="#6EE7B7"/>
+          <circle class="twinkle" cx="74" cy="92" r="4.5" fill="#FDE047"/>
+          <circle class="twinkle" cx="95" cy="100" r="4.5" fill="#FDA4AF"/>
+          <circle class="twinkle" cx="40" cy="128" r="5" fill="#FDE047"/>
+          <circle class="twinkle" cx="68" cy="124" r="5" fill="#6EE7B7"/>
+          <circle class="twinkle" cx="98" cy="130" r="5" fill="#FEF08A"/>
+        </svg>
+      </div>
+      <h1 class="fade-in d2" style="font-size:30px;">Happy New Year, Соня!</h1>
+      <div class="glass-box fade-in d3">
+        <p style="text-align:center;">Пусть 2027 год будет тёплым, спокойным и щедрым на красивые решения и гордость за свои успехи!</p>
+      </div>
+      <button class="btn-again fade-in d4" id="btnAgain">↻ Посмотреть ещё раз</button>
+    </div>
+  </section>
+
+  <div class="nav-bar">
+    <span>‹ Назад</span>
+    <span>Нажимай слева или справа</span>
+    <span>Дальше ›</span>
+  </div>
+</div>
+
+<script>
+(function() {
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const progressRow = document.getElementById('progressRow');
+  const slideCounter = document.getElementById('slideCounter');
+  let cur = 0;
+
+  slides.forEach((_, i) => {
+    const seg = document.createElement('div');
+    seg.className = 'seg' + (i === 0 ? ' active' : '');
+    const fill = document.createElement('div');
+    fill.className = 'seg-fill';
+    seg.appendChild(fill);
+    progressRow.appendChild(seg);
+  });
+  const segs = Array.from(document.querySelectorAll('.seg'));
+
+  function animateNums(slide) {
+    slide.querySelectorAll('.big-val').forEach(el => {
+      const target = parseInt(el.dataset.target, 10) || 0;
+      const prefix = el.dataset.prefix || '';
+      const dur = 1150;
+      const start = performance.now();
+      function step(now) {
+        const p = Math.min((now - start) / dur, 1);
+        const eased = 1 - Math.pow(1 - p, 3);
+        el.textContent = prefix + Math.round(eased * target);
+        if (p < 1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    });
+  }
+
+  function showSlide(n) {
+    if (n < 0) n = 0;
+    if (n >= slides.length) n = slides.length - 1;
+    cur = n;
+    slides.forEach((s, i) => s.classList.toggle('active', i === cur));
+    segs.forEach((sg, i) => {
+      sg.classList.toggle('done', i < cur);
+      sg.classList.toggle('active', i === cur);
+    });
+    slideCounter.textContent = String(cur + 1).padStart(2, '0') + ' / ' + String(slides.length).padStart(2, '0');
+    animateNums(slides[cur]);
+  }
+
+  document.getElementById('tapNext').addEventListener('click', () => {
+    if (cur < slides.length - 1) showSlide(cur + 1);
+  });
+  document.getElementById('tapPrev').addEventListener('click', () => {
+    if (cur > 0) showSlide(cur - 1);
+  });
+  document.getElementById('btnAgain').addEventListener('click', e => {
+    e.stopPropagation();
+    showSlide(0);
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === ' ') showSlide(cur + 1);
+    if (e.key === 'ArrowLeft') showSlide(cur - 1);
+  });
+
+  let sx = 0;
+  const frame = document.getElementById('frame');
+  frame.addEventListener('touchstart', e => { sx = e.changedTouches[0].clientX; }, { passive: true });
+  frame.addEventListener('touchend', e => {
+    const dx = e.changedTouches[0].clientX - sx;
+    if (Math.abs(dx) > 40) {
+      if (dx < 0 && cur < slides.length - 1) showSlide(cur + 1);
+      if (dx > 0 && cur > 0) showSlide(cur - 1);
+    }
+  }, { passive: true });
+
+  showSlide(0);
+
+  const canvas = document.getElementById('snow');
+  const ctx = canvas.getContext('2d');
+  let W = 0, H = 0;
+  function resize() {
+    W = canvas.width = frame.clientWidth;
+    H = canvas.height = frame.clientHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  const flakes = Array.from({ length: 68 }, () => {
+    const isGold = Math.random() > 0.84;
+    return {
+      x: Math.random() * 420,
+      y: Math.random() * 860,
+      r: isGold ? 1.8 + Math.random() * 1.6 : 1.2 + Math.random() * 2.5,
+      vy: 0.4 + Math.random() * 0.9,
+      vx: (Math.random() - 0.5) * 0.35,
+      alpha: 0.3 + Math.random() * 0.55,
+      isGold
+    };
+  });
+
+  function renderSnow() {
+    ctx.clearRect(0, 0, W, H);
+    for (const f of flakes) {
+      f.y += f.vy;
+      f.x += f.vx + Math.sin(f.y * 0.014) * 0.25;
+      if (f.y > H + 6) { f.y = -6; f.x = Math.random() * W; }
+      if (f.x > W + 6) f.x = -6;
+      if (f.x < -6) f.x = W + 6;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fillStyle = f.isGold
+        ? 'rgba(253, 224, 71, ' + f.alpha + ')'
+        : 'rgba(255, 255, 255, ' + f.alpha + ')';
+      ctx.fill();
+    }
+    requestAnimationFrame(renderSnow);
+  }
+  renderSnow();
+})();
+</script>
+</body>
+</html>
